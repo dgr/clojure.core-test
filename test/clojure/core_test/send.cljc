@@ -13,6 +13,8 @@
   ;;
   ;; (apply action-fn state-of-agent args)
 
+  (def ^:dynamic *send-test-binding* nil)
+
   (deftest test-send
     (testing "returns the agent without waiting for the action to complete"
       (let [agnt (agent 0)
@@ -38,21 +40,21 @@
 
     (testing "conveys dynamic bindings to the action"
       (let [agnt (agent nil)]
-        (is (not= 17 *print-length*) "*print-length* is not 17 before the binding form")
-        (binding [*print-length* 17]
-          (send agnt (fn [_] *print-length*)))
+        (is (not= 17 *send-test-binding*) "*send-test-binding* is not 17 before the binding form")
+        (binding [*send-test-binding* 17]
+          (send agnt (fn [_] *send-test-binding*)))
         (await agnt)
         (is (= 17 @agnt))))
 
     (testing "conveys dynamic bindings through a nested send"
       (let [outer (agent nil)
             inner (agent nil)]
-        (is (not= 17 *print-length*) "*print-length* is not 17 before the binding form")
-        (binding [*print-length* 17]
+        (is (not= 17 *send-test-binding*) "*send-test-binding* is not 17 before the binding form")
+        (binding [*send-test-binding* 17]
           (send outer (fn [_]
-                        (binding [*print-length* (+ *print-length* 10)]
-                          (send inner (fn [_] *print-length*)))
-                        *print-length*)))
+                        (binding [*send-test-binding* (+ *send-test-binding* 10)]
+                          (send inner (fn [_] *send-test-binding*)))
+                        *send-test-binding*)))
         ;; await outer first: the nested send is dispatched when the outer
         ;; action completes, so await inner can only wait for it after that
         (await outer)
